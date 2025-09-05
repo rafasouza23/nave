@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Contagem Regressiva - Jogo do Foguete</title>
+    <style>
+        /* Estilos inspirados na NASA */
+        :root {
+            --cor-fundo: #000020;
+            --cor-texto-principal: #ffffff;
+            --cor-texto-secundaria: #87ceeb;
+            --cor-led: #00ff00;
+        }
+
+        body {
+            background: url('/img/foto.png') no-repeat center center fixed;
+            background-size: cover;
+            color: var(--cor-texto-principal);
+            font-family: 'Space Mono', monospace;
+            text-align: center;
+            overflow: hidden; /* Evita barras de rolagem */
+            height: 100vh;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap');
+
+        /* Fundo sobreposto para cobrir a imagem */
+        .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 32, 0.9);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+        }
+
+        /* Tela Inicial e Fim de Jogo */
+        #container {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            border-radius: 10px;
+        }
+
+        #end-game-message {
+            display: none;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 100;
+            background-color: rgba(0, 0, 0, 0.7);
+            color: white;
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        #titulo-jogo {
+            font-size: 2em;
+            color: var(--cor-texto-secundaria);
+        }
+
+        #instrucoes {
+            font-size: 1.2em;
+            margin-top: 20px;
+        }
+
+        #input-tempo {
+            padding: 10px;
+            font-size: 1em;
+            margin-top: 10px;
+            background-color: #333;
+            color: #fff;
+            border: 1px solid var(--cor-led);
+            text-align: center;
+        }
+
+        button {
+            padding: 10px 20px;
+            font-size: 1.2em;
+            margin-top: 20px;
+            background-color: var(--cor-led);
+            color: #000;
+            border: none;
+            cursor: pointer;
+            text-transform: uppercase;
+            font-weight: bold;
+            border-radius: 5px;
+            box-shadow: 0 0 5px var(--cor-led);
+        }
+
+        /* Contagem Regressiva */
+        #tela-contagem {
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #contador {
+            font-size: 8em;
+            color: var(--cor-led);
+            text-shadow: 0 0 10px var(--cor-led);
+            font-weight: bold;
+            font-family: 'Space Mono', monospace;
+        }
+
+        /* Animação do Foguete */
+        #foguete {
+            display: none;
+            position: absolute;
+            left: 50%;
+            bottom: -200px;
+            transform: translateX(-50%);
+            transition: bottom 5s ease-in;
+            z-index: 10;
+            width: 150px;
+        }
+
+        /* Área do Jogo */
+        #game-area {
+            position: relative;
+            width: 100%;
+            height: 100vh;
+            max-width: 600px; 
+            max-height: 800px;
+            overflow: hidden;
+            border: 2px solid var(--cor-texto-secundaria);
+            background: url('https://starwalk.space/gallery/images/what-is-space/1920x1080.jpg') no-repeat center center;
+            background-size: cover;
+            display: none;
+            cursor: none; /* Esconde o cursor do mouse */
+        }
+
+        #nave-player {
+            position: absolute;
+            bottom: 50px;
+            width: 50px;
+            height: 80px;
+            background-color: transparent;
+            background-size: contain;
+            background-repeat: no-repeat;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 20;
+        }
+        
+        .obstaculo {
+            position: absolute;
+            width: 50px;
+            height: 50px;
+            background-size: contain;
+            background-repeat: no-repeat;
+            animation: cair 5s linear infinite;
+        }
+        
+        /* Ajuste do tamanho do meteoro */
+        .obstaculo.meteoro {
+            width: 70px;
+            height: 70px;
+        }
+
+        @keyframes cair {
+            0% { top: -70px; }
+            100% { top: 100%; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Fundo escuro para a tela inicial e contagem regressiva -->
+    <div id="countdown-overlay" class="overlay">
+        <!-- Tela Inicial -->
+        <div id="container">
+            <h1 id="titulo-jogo">Missão: Lançamento Espacial</h1>
+            <p id="instrucoes">Digite o tempo para a contagem regressiva (em segundos) e clique em "Iniciar".</p>
+            <input type="number" id="input-tempo" placeholder="Ex: 10" min="1" value="10">
+            <button onclick="iniciarContagem()">Iniciar</button>
+        </div>
+
+        <!-- Tela de Contagem Regressiva -->
+        <div id="tela-contagem">
+            <h2 id="contador"></h2>
+        </div>
+    </div>
+
+    <!-- Animação de Foguete -->
+    <img id="foguete" src="https://via.placeholder.com/150x200?text=Foguete" alt="Foguete subindo">
+
+    <!-- Área do Jogo -->
+    <div id="game-area">
+        <div id="nave-player"></div>
+    </div>
+    
+    <!-- Mensagem de Fim de Jogo (substituto para alert) -->
+    <div id="end-game-message">
+        <h2>Fim de Jogo!</h2>
+        <p>Você colidiu com um obstáculo.</p>
+        <button onclick="reiniciarJogo()">Jogar Novamente</button>
+    </div>
+
+    <script>
+        const countdownOverlay = document.getElementById('countdown-overlay');
+        const container = document.getElementById('container');
+        const telaContagem = document.getElementById('tela-contagem');
+        const contadorDisplay = document.getElementById('contador');
+        const inputTempo = document.getElementById('input-tempo');
+        const fogueteAnimacao = document.getElementById('foguete');
+        const gameArea = document.getElementById('game-area');
+        const navePlayer = document.getElementById('nave-player');
+        const endGameMessage = document.getElementById('end-game-message');
+
+        let tempoContagem;
+        let contagemInterval;
+        let gameRunning = false;
+        
+        // Coordenadas da nave
+        let playerX = gameArea.offsetWidth / 2;
+        let playerY = gameArea.offsetHeight - 50;
+
+        // Objeto de imagens dos personagens
+        const characterImages = {
+            foguete: 'https://png.pngtree.com/png-vector/20221208/ourmid/pngtree-cartoon-illustration-red-rocket-png-image_6515439.png',
+            meteoro: 'https://png.pngtree.com/png-clipart/20250416/original/pngtree-fiery-meteor-with-glowing-flames-for-space-and-natural-disaster-illustration-png-image_20775075.png',
+        };
+        const obstaculosTipos = ['meteoro'];
+
+        // Seta as imagens nos elementos
+        fogueteAnimacao.src = characterImages.foguete;
+        navePlayer.style.backgroundImage = `url('${characterImages.foguete}')`;
+        
+        // --- FUNÇÕES PRINCIPAIS DO JOGO ---
+        function iniciarContagem() {
+            const tempo = parseInt(inputTempo.value);
+            if (isNaN(tempo) || tempo <= 0) {
+                alert('Por favor, insira um tempo válido (um número maior que 0).');
+                return;
+            }
+
+            tempoContagem = tempo;
+            container.style.display = 'none';
+            telaContagem.style.display = 'flex';
+            
+            contadorDisplay.textContent = tempoContagem;
+
+            contagemInterval = setInterval(() => {
+                tempoContagem--;
+                if (tempoContagem >= 0) {
+                    contadorDisplay.textContent = tempoContagem;
+                }
+
+                if (tempoContagem <= 0) {
+                    clearInterval(contagemInterval);
+                    contadorDisplay.textContent = 'Decolar!';
+                    setTimeout(animarFoguete, 1000); 
+                }
+            }, 1000);
+        }
+
+        function animarFoguete() {
+            countdownOverlay.style.display = 'none';
+            fogueteAnimacao.style.display = 'block';
+            fogueteAnimacao.style.bottom = '100vh'; 
+            
+            setTimeout(() => {
+                fogueteAnimacao.style.display = 'none';
+                iniciarJogo();
+            }, 5000);
+        }
+
+        function iniciarJogo() {
+            gameArea.style.display = 'block';
+            gameRunning = true;
+
+            // Movimentação por teclado (WASD ou setas)
+            window.addEventListener('keydown', handleKeyPress);
+            gameLoop();
+        }
+
+        function handleKeyPress(e) {
+            const speed = 15;
+            const gameRect = gameArea.getBoundingClientRect();
+
+            if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+                playerX -= speed;
+            } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+                playerX += speed;
+            } else if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
+                playerY -= speed;
+            } else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
+                playerY += speed;
+            }
+
+            // Limita o movimento dentro da área do jogo
+            playerX = Math.max(0, Math.min(gameRect.width - navePlayer.offsetWidth, playerX));
+            playerY = Math.max(0, Math.min(gameRect.height - navePlayer.offsetHeight, playerY));
+
+            navePlayer.style.left = `${playerX}px`;
+            navePlayer.style.top = `${playerY}px`;
+        }
+
+        function gameLoop() {
+            if (!gameRunning) return;
+
+            // Cria um novo obstáculo a cada 1.5 segundos
+            if (Math.random() < 0.015) {
+                criarObstaculo();
+            }
+            
+            // Move os obstáculos e verifica colisão
+            const obstaculos = document.querySelectorAll('.obstaculo');
+            obstaculos.forEach(obstaculo => {
+                const obstaculoRect = obstaculo.getBoundingClientRect();
+                const gameRect = gameArea.getBoundingClientRect();
+                
+                // Remove o obstáculo se ele saiu da tela
+                if (obstaculoRect.top > gameRect.bottom) {
+                    obstaculo.remove();
+                }
+
+                verificarColisao(obstaculo);
+            });
+
+            requestAnimationFrame(gameLoop);
+        }
+        
+        function criarObstaculo() {
+            const obstaculo = document.createElement('div');
+            const tipo = obstaculosTipos[Math.floor(Math.random() * obstaculosTipos.length)];
+            
+            obstaculo.classList.add('obstaculo', tipo);
+            obstaculo.style.left = `${Math.random() * (gameArea.offsetWidth - 70)}px`;
+            obstaculo.style.backgroundImage = `url('${characterImages[tipo]}')`;
+            gameArea.appendChild(obstaculo);
+        }
+
+        function verificarColisao(obstaculo) {
+            const playerRect = navePlayer.getBoundingClientRect();
+            const obstaculoRect = obstaculo.getBoundingClientRect();
+            
+            if (
+                playerRect.left < obstaculoRect.right &&
+                playerRect.right > obstaculoRect.left &&
+                playerRect.top < obstaculoRect.bottom &&
+                playerRect.bottom > obstaculoRect.top
+            ) {
+                gameRunning = false;
+                endGameMessage.style.display = 'flex';
+                window.removeEventListener('keydown', handleKeyPress);
+            }
+        }
+        
+        function reiniciarJogo() {
+            gameArea.style.display = 'none';
+            endGameMessage.style.display = 'none';
+            countdownOverlay.style.display = 'flex';
+            const obstaculos = document.querySelectorAll('.obstaculo');
+            obstaculos.forEach(obs => obs.remove());
+        }
+        
+        // Inicializa a posição da nave
+        navePlayer.style.left = `${playerX}px`;
+        navePlayer.style.top = `${playerY}px`;
+    </script>
+</body>
+</html>
